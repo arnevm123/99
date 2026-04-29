@@ -7,7 +7,7 @@ local Level = require("99.logger.level")
 local ops = require("99.ops")
 local Window = require("99.window")
 local select_window = require("99.window.select-window")
-local StatusWindow = require("99.window.status-window")
+
 local Prompt = require("99.prompt")
 local State = require("99.state")
 local Extensions = require("99.extensions")
@@ -47,11 +47,16 @@ end
 --- @field custom_rules string[]
 --- @field files _99.Files.Config?
 
+--- @class _99.StatusOpts
+--- @field provider? "status_window" | "fidget"
+--- defaults to "status_window"
+
 --- @class _99.Options
 --- @docs base
 --- @field logger? _99.Logger.Options
 --- @field model? string
 --- @field in_flight_options? _99.StatusWindow.Opts
+--- @field status? _99.StatusOpts
 --- @field md_files? string[]
 --- @field provider? _99.Providers.BaseProvider
 --- @field provider_extra_args? string[]
@@ -463,7 +468,11 @@ function _99.setup(opts)
   Extensions.init(_99_state)
   Extensions.capture_project_root()
 
-  local sw = StatusWindow.new(_99_state, opts.in_flight_options)
+  local status_provider = opts.status and opts.status.provider or "status_window"
+  local StatusImpl = status_provider == "fidget"
+      and require("99.window.fidget")
+      or require("99.window.status-window")
+  local sw = StatusImpl.new(_99_state, opts.in_flight_options)
   sw:start()
 end
 
